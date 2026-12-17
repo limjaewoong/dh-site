@@ -856,6 +856,90 @@
             }
         }
 
+        /* 공지사항 */
+        .noticesec {
+            background: var(--bg);
+            padding: 80px 0
+        }
+
+        .nhead2 {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 16px;
+            margin-bottom: 22px
+        }
+
+        .nhead2 h2 {
+            margin: 8px 0 0;
+            font-size: clamp(26px, 3.4vw, 36px);
+            letter-spacing: -1.4px
+        }
+
+        .nhead2 .more {
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--blue);
+            white-space: nowrap
+        }
+
+        .nlist {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            overflow: hidden
+        }
+
+        .nlist li + li {
+            border-top: 1px solid var(--line)
+        }
+
+        .nlist a {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 19px 22px;
+            transition: background .15s
+        }
+
+        .nlist a:hover {
+            background: #f9fbff
+        }
+
+        .nlist .t {
+            flex: 1;
+            min-width: 0;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis
+        }
+
+        .nlist time {
+            color: var(--muted);
+            font-size: 13px;
+            flex: none
+        }
+
+        .nlist .pin {
+            display: inline-block;
+            background: #e9efff;
+            color: #3154d8;
+            font-size: 11px;
+            font-weight: 900;
+            padding: 3px 8px;
+            border-radius: 6px;
+            margin-right: 8px;
+            vertical-align: 2px
+        }
+
+        .hidden {
+            display: none !important
+        }
+
         .callbox {
             margin-top: 26px
         }
@@ -1040,7 +1124,7 @@
 <header>
     <div class="wrap nav"><a class="brand" href="#top">DH커머스</a>
         <nav class="navlinks"><a href="#about">소개</a><a href="#services">서비스</a><a href="#process">진행 프로세스</a><a
-                href="#partners">채널 네트워크</a></nav>
+                href="#partners">채널 네트워크</a><a href="notices.html">공지사항</a></nav>
         <a class="navcall" href="#contact">상담 신청</a></div>
 </header>
 <main id="top">
@@ -1229,6 +1313,18 @@
             </div>
         </div>
     </section>
+    <section class="noticesec hidden" id="notices">
+        <div class="wrap">
+            <div class="nhead2">
+                <div>
+                    <div class="kicker">NOTICE</div>
+                    <h2>공지사항</h2>
+                </div>
+                <a class="more" href="notices.html">전체 보기 →</a>
+            </div>
+            <ul class="nlist" id="noticeList"></ul>
+        </div>
+    </section>
     <section class="contact" id="contact">
         <div class="wrap contactgrid">
             <div>
@@ -1400,16 +1496,48 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script>
+    try {
+        window.sbClient = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_KEY);
+    } catch (e) {
+        console.error(e);
+    }
+
+    // 최신 공지 3개
+    (async function () {
+        var sb = window.sbClient;
+        if (!sb) return;
+        var r = await sb.from('notices').select('id,title,created_at,is_pinned').eq('is_published', true)
+            .order('is_pinned', {ascending: false}).order('created_at', {ascending: false}).limit(3);
+        if (r.error || !r.data || !r.data.length) return;
+        var ul = document.getElementById('noticeList');
+        r.data.forEach(function (n) {
+            var li = document.createElement('li'), a = document.createElement('a'),
+                t = document.createElement('span'), tm = document.createElement('time');
+            a.href = 'notices.html?id=' + encodeURIComponent(n.id);
+            t.className = 't';
+            if (n.is_pinned) {
+                var p = document.createElement('span');
+                p.className = 'pin';
+                p.textContent = '공지';
+                t.appendChild(p);
+            }
+            t.appendChild(document.createTextNode(n.title));
+            var d = new Date(n.created_at);
+            tm.textContent = d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0');
+            a.appendChild(t);
+            a.appendChild(tm);
+            li.appendChild(a);
+            ul.appendChild(li);
+        });
+        document.getElementById('notices').classList.remove('hidden');
+    })();
+</script>
+<script>
     (function () {
         var form = document.getElementById('inquiryForm');
         var msg = document.getElementById('formMsg');
         var btn = form.querySelector('button[type=submit]');
-        var client = null;
-        try {
-            client = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_KEY);
-        } catch (e) {
-            console.error(e);
-        }
+        var client = window.sbClient || null;
 
         function show(text, isError) {
             msg.textContent = text;

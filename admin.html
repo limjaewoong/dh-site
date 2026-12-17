@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>상담 신청 관리 | DH커머스</title>
+<title>관리자 | DH커머스</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css">
 <style>
 :root{--navy:#101a31;--blue:#4267ef;--ink:#172033;--muted:#68748a;--line:#e6eaf1;--bg:#f6f8fc}
 *{box-sizing:border-box}body{margin:0;font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans KR",sans-serif;color:var(--ink);background:var(--bg);line-height:1.5}
@@ -45,6 +46,25 @@ td textarea{width:100%;min-width:160px;min-height:58px;padding:7px 8px;border:1p
 .st-신규{background:#e9efff;color:#3154d8}.st-상담중{background:#fff4e0;color:#9a5b00}.st-완료{background:#e7f7f0;color:#0f7a55}.st-보류{background:#f0f1f4;color:#5b6475}
 .saved{font-size:11px;color:#0f7a55;font-weight:700;height:14px}
 .empty{background:#fff;border-radius:12px;padding:50px 20px;text-align:center;color:var(--muted)}
+/* 섹션 전환 */
+.secnav{display:flex;gap:4px;background:rgba(255,255,255,.08);border-radius:10px;padding:4px}
+.secnav button{border:0;background:none;color:#c6d1e3;font-weight:800;font-size:14px;padding:8px 14px;border-radius:7px;cursor:pointer}
+.secnav button.on{background:#fff;color:var(--navy)}
+/* 공지사항 */
+.nhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.nhead h2{margin:0;font-size:20px;color:var(--navy)}
+.nrow{background:#fff;border-radius:12px;padding:16px 18px;display:flex;align-items:center;gap:14px;margin-bottom:8px;box-shadow:0 2px 10px rgba(16,26,49,.04)}
+.nrow .t{flex:1;min-width:0}.nrow .t b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nrow .t small{color:var(--muted);font-size:12px}
+.badge{display:inline-block;font-size:11px;font-weight:800;border-radius:6px;padding:3px 7px;margin-right:6px;vertical-align:1px}
+.badge.pin{background:#fff0e0;color:#b25e00}.badge.off{background:#f0f1f4;color:#5b6475}.badge.on{background:#e7f7f0;color:#0f7a55}
+.nrow .acts{display:flex;gap:6px;flex:none}
+.card{background:#fff;border-radius:14px;padding:22px;box-shadow:0 2px 10px rgba(16,26,49,.05)}
+.ntitle{width:100%;font-size:18px;font-weight:700;padding:12px 14px;border:1px solid #d6dce7;border-radius:9px;margin-bottom:12px}
+.opts{display:flex;gap:18px;margin-bottom:12px;font-size:14px;font-weight:700}.opts label{display:flex;gap:6px;align-items:center;cursor:pointer}.opts input{width:17px;height:17px;accent-color:var(--blue)}
+#nEditor{min-height:380px;font-size:16px}#nEditor .ql-editor{min-height:380px;line-height:1.7}#nEditor .ql-editor img{max-width:100%;height:auto;border-radius:8px}
+.ql-toolbar.ql-snow{border-radius:9px 9px 0 0;border-color:#d6dce7;background:#fafbfd}.ql-container.ql-snow{border-radius:0 0 9px 9px;border-color:#d6dce7}
+.eactions{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px}.eactions .r{display:flex;gap:8px}
+.upmsg{font-size:13px;color:var(--blue);font-weight:700}
+@media(max-width:820px){.nrow{flex-wrap:wrap}.nrow .acts{width:100%;justify-content:flex-end}}
 @media(max-width:820px){
   table,tbody,tr,td{display:block;width:100%}thead{display:none}
   table{background:none;box-shadow:none}
@@ -69,19 +89,36 @@ td textarea{width:100%;min-width:160px;min-height:58px;padding:7px 8px;border:1p
 </div>
 
 <div id="appView" class="hidden">
-  <div class="top"><div class="in"><b>상담 신청 관리</b><span class="who" id="who"></span><button class="btn" id="refreshBtn">새로고침</button><button class="btn" id="csvBtn">CSV 저장</button><button class="btn" id="logoutBtn">로그아웃</button></div></div>
-  <main>
+  <div class="top"><div class="in"><b>DH커머스 관리자</b><div class="secnav"><button type="button" class="on" data-sec="inq">상담 신청</button><button type="button" data-sec="notice">공지사항</button></div><span class="who" id="who"></span><button class="btn" id="refreshBtn">새로고침</button><button class="btn" id="csvBtn">CSV 저장</button><button class="btn" id="logoutBtn">로그아웃</button></div></div>
+  <main id="inqView">
     <div class="tools"><div class="tabs" id="tabs"></div><input class="search" id="search" placeholder="이름, 연락처, 이메일, 업체명, 내용 검색"></div>
     <div class="count" id="count"></div>
     <div id="list"></div>
   </main>
+  <main id="noticeView" class="hidden">
+    <div id="noticeListView">
+      <div class="nhead"><h2>공지사항</h2><button class="btn primary" id="newNoticeBtn" type="button">+ 새 공지</button></div>
+      <div id="noticeList"></div>
+    </div>
+    <div id="noticeEditView" class="hidden">
+      <div class="nhead"><h2 id="editHead">새 공지 작성</h2></div>
+      <div class="card">
+        <input class="ntitle" id="nTitle" maxlength="200" placeholder="제목을 입력하세요">
+        <div class="opts"><label><input type="checkbox" id="nPub" checked> 사이트에 공개</label><label><input type="checkbox" id="nPin"> 상단 고정</label></div>
+        <div id="nEditor"></div>
+        <div class="eactions"><span class="upmsg" id="upMsg"></span><div class="r"><button class="btn" id="nCancel" type="button">취소</button><button class="btn primary" id="nSave" type="button">저장</button></div></div>
+      </div>
+    </div>
+  </main>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
 <script src="config.js"></script>
 <script>
 (function () {
   var sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_KEY);
+  window.sbClient = sb;
   var STATUSES = ['신규', '상담중', '완료', '보류'];
   var rows = [];
   var filter = '전체';
@@ -235,7 +272,22 @@ td textarea{width:100%;min-width:160px;min-height:58px;padding:7px 8px;border:1p
   }
 
   $('search').addEventListener('input', function (e) { query = e.target.value.trim(); render(); });
-  $('refreshBtn').addEventListener('click', load);
+  $('refreshBtn').addEventListener('click', function () {
+    if (!$('inqView').classList.contains('hidden')) load(); else window.NoticeAdmin.load();
+  });
+
+  // ---------- 섹션 전환 ----------
+  document.querySelectorAll('.secnav button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (window.NoticeAdmin && window.NoticeAdmin.isDirty() && !confirm('작성 중인 공지가 저장되지 않았습니다. 이동할까요?')) return;
+      document.querySelectorAll('.secnav button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      var notice = b.dataset.sec === 'notice';
+      $('inqView').classList.toggle('hidden', notice);
+      $('noticeView').classList.toggle('hidden', !notice);
+      $('csvBtn').classList.toggle('hidden', notice);
+      if (notice) window.NoticeAdmin.open(); else load();
+    });
+  });
 
   // ---------- CSV (엑셀에서 한글 깨지지 않도록 BOM 포함) ----------
   $('csvBtn').addEventListener('click', function () {
@@ -260,6 +312,236 @@ td textarea{width:100%;min-width:160px;min-height:58px;padding:7px 8px;border:1p
   });
 
   start();
+})();
+</script>
+<script>
+// ================= 공지사항 관리 =================
+window.NoticeAdmin = (function () {
+  var BUCKET = 'notice-images';
+  var MAX_W = 1600;           // 업로드 이미지 최대 가로 크기(px)
+  var $ = function (id) { return document.getElementById(id); };
+  var notices = [], editing = null, quill = null, dirty = false, uploads = 0;
+
+  function sb() { return window.sbClient; }
+  function el(tag, attrs, text) {
+    var n = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function fmtDate(s) {
+    var d = new Date(s), z = function (n) { return String(n).padStart(2, '0'); };
+    return d.getFullYear() + '.' + z(d.getMonth() + 1) + '.' + z(d.getDate()) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes());
+  }
+  function uid() {
+    return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  }
+  function setUpMsg() { $('upMsg').textContent = uploads > 0 ? '이미지 업로드 중... (' + uploads + ')' : ''; }
+
+  // ---------- 이미지: 크기 줄여서 Storage에 업로드 ----------
+  function toBlob(canvas, type, q) { return new Promise(function (r) { canvas.toBlob(r, type, q); }); }
+  async function shrink(file) {
+    if (file.type === 'image/gif') return file;              // 움짤은 그대로
+    var img = await new Promise(function (res, rej) {
+      var i = new Image(); i.onload = function () { res(i); }; i.onerror = rej; i.src = URL.createObjectURL(file);
+    });
+    var w = img.naturalWidth, h = img.naturalHeight;
+    if (w <= MAX_W && file.size < 400 * 1024 && /jpeg|webp/.test(file.type)) { URL.revokeObjectURL(img.src); return file; }
+    var scale = Math.min(1, MAX_W / w);
+    var c = document.createElement('canvas');
+    c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+    var ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(img.src);
+    var out = await toBlob(c, 'image/webp', 0.85);
+    if (!out || out.type !== 'image/webp') out = await toBlob(c, 'image/jpeg', 0.85);
+    return out || file;
+  }
+  async function uploadImage(file) {
+    if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type)) throw new Error('JPG, PNG, WEBP, GIF 이미지만 올릴 수 있어요.');
+    var blob = await shrink(file);
+    if (blob.size > 5 * 1024 * 1024) throw new Error('이미지가 5MB를 넘어요. 더 작은 이미지를 사용해 주세요.');
+    var ext = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif' }[blob.type] || 'jpg';
+    var d = new Date();
+    var path = d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + uid() + '.' + ext;
+    var r = await sb().storage.from(BUCKET).upload(path, blob, { contentType: blob.type, cacheControl: '31536000', upsert: false });
+    if (r.error) throw r.error;
+    return sb().storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+  }
+  async function insertImages(files, index) {
+    for (var i = 0; i < files.length; i++) {
+      uploads++; setUpMsg();
+      try {
+        var url = await uploadImage(files[i]);
+        quill.insertEmbed(index, 'image', url, 'user');
+        quill.insertText(index + 1, '\n', 'user');
+        index += 2;
+        quill.setSelection(index, 0, 'silent');
+      } catch (e) {
+        alert('이미지 업로드 실패: ' + (e.message || e));
+      } finally { uploads--; setUpMsg(); }
+    }
+  }
+  function pickImage() {
+    var input = document.createElement('input');
+    input.type = 'file'; input.accept = 'image/jpeg,image/png,image/webp,image/gif'; input.multiple = true;
+    input.onchange = function () {
+      var range = quill.getSelection(true);
+      insertImages(Array.prototype.slice.call(input.files), range ? range.index : quill.getLength());
+    };
+    input.click();
+  }
+  // 붙여넣기 등으로 들어온 base64 이미지를 저장 전에 업로드 파일로 바꿈
+  async function replaceDataImages() {
+    var ops = quill.getContents().ops, index = 0;
+    for (var i = 0; i < ops.length; i++) {
+      var op = ops[i], len = typeof op.insert === 'string' ? op.insert.length : 1;
+      if (op.insert && op.insert.image && String(op.insert.image).indexOf('data:') === 0) {
+        var res = await fetch(op.insert.image); var blob = await res.blob();
+        var url = await uploadImage(new File([blob], 'paste', { type: blob.type }));
+        quill.deleteText(index, 1, 'silent');
+        quill.insertEmbed(index, 'image', url, 'silent');
+      }
+      index += len;
+    }
+  }
+
+  function initEditor() {
+    if (quill) return;
+    quill = new Quill('#nEditor', {
+      theme: 'snow',
+      placeholder: '내용을 입력하세요. 이미지 버튼이나 끌어다 놓기로 사진을 넣을 수 있어요.',
+      modules: {
+        toolbar: {
+          container: [
+            [{ header: [2, 3, false] }],
+            ['bold', 'italic', 'underline', 'strike'],
+            [{ color: [] }, { background: [] }],
+            [{ list: 'ordered' }, { list: 'bullet' }],
+            [{ align: [] }],
+            ['link', 'image'],
+            ['clean']
+          ],
+          handlers: { image: pickImage }
+        },
+        uploader: {
+          mimetypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
+          handler: function (range, files) { insertImages(files, range.index); }
+        }
+      }
+    });
+    quill.on('text-change', function () { dirty = true; });
+  }
+
+  // ---------- 목록 ----------
+  async function load() {
+    var box = $('noticeList');
+    box.innerHTML = '<div class="empty">불러오는 중...</div>';
+    var r = await sb().from('notices').select('id,title,created_at,updated_at,is_published,is_pinned')
+      .order('is_pinned', { ascending: false }).order('created_at', { ascending: false });
+    box.innerHTML = '';
+    if (r.error) { box.appendChild(el('div', { class: 'empty' }, '불러오기 실패: ' + r.error.message)); return; }
+    notices = r.data || [];
+    if (!notices.length) { box.appendChild(el('div', { class: 'empty' }, '등록된 공지사항이 없습니다.')); return; }
+    notices.forEach(function (n) {
+      var row = el('div', { class: 'nrow' });
+      var t = el('div', { class: 't' });
+      var b = el('b');
+      if (n.is_pinned) b.appendChild(el('span', { class: 'badge pin' }, '고정'));
+      b.appendChild(el('span', { class: 'badge ' + (n.is_published ? 'on' : 'off') }, n.is_published ? '공개' : '비공개'));
+      b.appendChild(document.createTextNode(n.title));
+      t.appendChild(b);
+      t.appendChild(el('small', null, '등록 ' + fmtDate(n.created_at) + (n.updated_at && n.updated_at !== n.created_at ? ' · 수정 ' + fmtDate(n.updated_at) : '')));
+      row.appendChild(t);
+      var acts = el('div', { class: 'acts' });
+      var view = el('a', { class: 'btn', href: 'notices.html?id=' + n.id, target: '_blank', rel: 'noopener' }, '보기');
+      view.style.textDecoration = 'none';
+      var edit = el('button', { class: 'btn', type: 'button' }, '수정'); edit.onclick = function () { openEditor(n.id); };
+      var del = el('button', { class: 'btn danger', type: 'button' }, '삭제'); del.onclick = function () { remove(n); };
+      acts.appendChild(view); acts.appendChild(edit); acts.appendChild(del);
+      row.appendChild(acts);
+      box.appendChild(row);
+    });
+  }
+
+  // ---------- 작성 / 수정 ----------
+  async function openEditor(id) {
+    initEditor();
+    editing = null;
+    $('nTitle').value = ''; $('nPub').checked = true; $('nPin').checked = false;
+    quill.setContents([], 'silent');
+    $('editHead').textContent = id ? '공지 수정' : '새 공지 작성';
+    if (id) {
+      var r = await sb().from('notices').select('*').eq('id', id).single();
+      if (r.error) { alert('불러오기 실패: ' + r.error.message); return; }
+      editing = r.data;
+      $('nTitle').value = editing.title;
+      $('nPub').checked = editing.is_published; $('nPin').checked = editing.is_pinned;
+      if (editing.content && editing.content.ops) quill.setContents(editing.content, 'silent');
+      else if (editing.content_html) quill.clipboard.dangerouslyPasteHTML(editing.content_html, 'silent');
+    }
+    dirty = false;
+    $('noticeListView').classList.add('hidden');
+    $('noticeEditView').classList.remove('hidden');
+    window.scrollTo(0, 0);
+    $('nTitle').focus();
+  }
+  function closeEditor() {
+    dirty = false; editing = null;
+    $('noticeEditView').classList.add('hidden');
+    $('noticeListView').classList.remove('hidden');
+  }
+  async function save() {
+    var title = $('nTitle').value.trim();
+    if (!title) { alert('제목을 입력해 주세요.'); $('nTitle').focus(); return; }
+    if (uploads > 0) { alert('이미지 업로드가 끝난 뒤 저장해 주세요.'); return; }
+    var hasImage = quill.getContents().ops.some(function (o) { return o.insert && o.insert.image; });
+    if (!quill.getText().trim() && !hasImage) { alert('내용을 입력해 주세요.'); return; }
+    var btn = $('nSave'); btn.disabled = true; btn.textContent = '저장 중...';
+    try {
+      await replaceDataImages();
+      var html = quill.getSemanticHTML().replace(/&nbsp;/g, ' ').replace(/\u00a0/g, ' ');
+      var payload = { title: title, content: quill.getContents(), content_html: html, is_published: $('nPub').checked, is_pinned: $('nPin').checked };
+      var r = editing
+        ? await sb().from('notices').update(payload).eq('id', editing.id)
+        : await sb().from('notices').insert(payload);
+      if (r.error) throw r.error;
+      closeEditor();
+      load();
+    } catch (e) {
+      alert('저장 실패: ' + (e.message || e));
+    } finally { btn.disabled = false; btn.textContent = '저장'; }
+  }
+  async function remove(n) {
+    if (!confirm('"' + n.title + '" 공지를 삭제할까요?\n삭제하면 되돌릴 수 없습니다.')) return;
+    var full = await sb().from('notices').select('content').eq('id', n.id).single();
+    var r = await sb().from('notices').delete().eq('id', n.id);
+    if (r.error) { alert('삭제 실패: ' + r.error.message); return; }
+    // 공지에 쓰인 이미지도 함께 삭제
+    var marker = '/object/public/' + BUCKET + '/';
+    var paths = ((full.data && full.data.content && full.data.content.ops) || [])
+      .map(function (o) { return o.insert && o.insert.image ? String(o.insert.image) : ''; })
+      .filter(function (u) { return u.indexOf(marker) !== -1; })
+      .map(function (u) { return decodeURIComponent(u.split(marker)[1].split('?')[0]); });
+    if (paths.length) await sb().storage.from(BUCKET).remove(paths);
+    load();
+  }
+
+  $('newNoticeBtn').addEventListener('click', function () { openEditor(null); });
+  $('nCancel').addEventListener('click', function () {
+    if (dirty && !confirm('작성 중인 내용이 저장되지 않습니다. 취소할까요?')) return;
+    closeEditor();
+  });
+  $('nSave').addEventListener('click', save);
+  $('nTitle').addEventListener('input', function () { dirty = true; });
+  window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+  return {
+    open: function () { closeEditor(); load(); },
+    load: function () { if ($('noticeEditView').classList.contains('hidden')) load(); },
+    isDirty: function () { return dirty; }
+  };
 })();
 </script>
 </body>
